@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: correcta-web
+  annotations:
+    external-dns.alpha.kubernetes.io/hostname: correcta.staily.dev.
+    external-dns.alpha.kubernetes.io/target: 100.64.0.3
+    external-dns.alpha.kubernetes.io/cloudflare-proxied: "false"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: correcta.staily.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: correcta-web
+                port:
+                  name: http
+  tls:
+    - hosts: [correcta.staily.dev]
+      secretName: correcta-tls

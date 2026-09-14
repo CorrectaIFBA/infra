@@ -1,0 +1,31 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: correcta-identity-strip
+spec:
+  stripPrefix:
+    prefixes:
+      - /api/identity
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: correcta-identity-service
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: correcta-correcta-identity-strip@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: correcta.staily.dev
+      http:
+        paths:
+          - path: /api/identity
+            pathType: Prefix
+            backend:
+              service:
+                name: correcta-identity-service
+                port:
+                  name: http
+  tls:
+    - hosts: [correcta.staily.dev]
+      secretName: correcta-tls

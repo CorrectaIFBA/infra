@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: correcta-identity-service
+  namespace: correcta-platforms
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:Correcta/infra.git
+    path: apps/correcta-identity-service/base
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: correcta
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true

@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: infisical-operator
+  namespace: correcta-platforms
+spec:
+  project: default
+  source:
+    repoURL: https://dl.cloudsmith.io/public/infisical/helm-charts/helm/charts/
+    chart: secrets-operator
+    targetRevision: v0.11.2
+    helm:
+      releaseName: infisical-operator
+      values: |
+        hostAPI: https://infisical.correcta.staily.dev/api
+        installCRDs: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: correcta-platforms
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

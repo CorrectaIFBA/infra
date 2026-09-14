@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: registry
+  namespace: correcta-platforms
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:Correcta/infra.git
+    path: platform/registry
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: correcta-platforms
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+

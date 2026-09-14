@@ -1,0 +1,18 @@
+provider:
+  name: cloudflare
+domainFilters:
+  - correcta.staily.dev
+policy: upsert-only
+registry: txt
+txtOwnerId: CORRECTA_PRODUCTION
+env:
+  - name: CF_API_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: cloudflare-api-token-secret
+        key: CF_API_TOKEN
+extraArgs:
+  - --cloudflare-proxied=false
+rbac:
+  create: true
+
