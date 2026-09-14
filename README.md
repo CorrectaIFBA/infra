@@ -46,7 +46,7 @@ GitOps tree.
 5. Apply the Argo Application manifests in this order: cert-manager, Traefik,
    external-dns, Infisical, Registry, production platform, then the apps.
 
-The Argo applications use git@github.com:Correcta/infra.git. Update repoURL in
+The Argo applications use git@github.com:CorrectaIFBA/infra.git. Update repoURL in
 the Application manifests if the repository is hosted elsewhere.
 
 Required secrets:

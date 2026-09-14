@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: git@github.com:Correcta/infra.git
+    - repoURL: git@github.com:CorrectaIFBA/infra.git
       targetRevision: main
       path: platform/infisical/manifests
       ref: values

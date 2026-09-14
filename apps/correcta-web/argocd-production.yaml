@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: git@github.com:Correcta/infra.git
+    repoURL: git@github.com:CorrectaIFBA/infra.git
     path: apps/correcta-web/base
     targetRevision: main
   destination:
@@ -18,4 +18,3 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-

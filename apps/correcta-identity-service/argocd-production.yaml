@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: git@github.com:Correcta/infra.git
+    repoURL: git@github.com:CorrectaIFBA/infra.git
     path: apps/correcta-identity-service/base
     targetRevision: main
   destination:
