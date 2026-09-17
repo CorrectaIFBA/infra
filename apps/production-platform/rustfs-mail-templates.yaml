@@ -1,0 +1,132 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rustfs-mail-templates-policy
+data:
+  policy.json: |
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "ReadTemplateBucketMetadata",
+          "Effect": "Allow",
+          "Action": [
+            "s3:GetBucketLocation",
+            "s3:ListBucketMultipartUploads"
+          ],
+          "Resource": "arn:aws:s3:::email-templates"
+        },
+        {
+          "Sid": "ListTemplateObjects",
+          "Effect": "Allow",
+          "Action": "s3:ListBucket",
+          "Resource": "arn:aws:s3:::email-templates",
+          "Condition": {
+            "StringLike": {
+              "s3:prefix": ["templates", "templates/*"]
+            }
+          }
+        },
+        {
+          "Sid": "PublishTemplateObjects",
+          "Effect": "Allow",
+          "Action": [
+            "s3:AbortMultipartUpload",
+            "s3:DeleteObject",
+            "s3:GetObject",
+            "s3:ListMultipartUploadParts",
+            "s3:PutObject"
+          ],
+          "Resource": "arn:aws:s3:::email-templates/templates/*"
+        }
+      ]
+    }
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: rustfs-mail-templates-bootstrap
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+spec:
+  backoffLimit: 4
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rustfs-mail-templates-bootstrap
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 101
+        fsGroupChangePolicy: OnRootMismatch
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bootstrap
+          image: rustfs/rc:latest@sha256:ab024bfebee49a750ce886b4c70963ccd9ddaa03f491704a90710641d7a26699
+          command: [/bin/sh, -ec]
+          args:
+            - |
+              rc alias set correcta http://rustfs:9000 "$ROOT_ACCESS_KEY" "$ROOT_SECRET_KEY"
+
+              attempt=1
+              until rc ready --timeout 2 correcta; do
+                if [ "$attempt" -ge 60 ]; then
+                  echo "RustFS did not become ready" >&2
+                  exit 1
+                fi
+                attempt=$((attempt + 1))
+                sleep 2
+              done
+
+              rc bucket create --ignore-existing correcta/email-templates
+              rc admin user add correcta "$PUBLISHER_ACCESS_KEY" "$PUBLISHER_SECRET_KEY"
+              rc admin policy create correcta mail-templates-publisher /config/policy.json
+              rc admin policy attach correcta mail-templates-publisher --user "$PUBLISHER_ACCESS_KEY"
+          env:
+            - name: ROOT_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-credentials
+                  key: RUSTFS_ACCESS_KEY
+            - name: ROOT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-credentials
+                  key: RUSTFS_SECRET_KEY
+            - name: PUBLISHER_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-mail-templates-credentials
+                  key: RUSTFS_ACCESS_KEY
+            - name: PUBLISHER_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rustfs-mail-templates-credentials
+                  key: RUSTFS_SECRET_KEY
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - {name: home, mountPath: /home/rc}
+            - {name: policy, mountPath: /config, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: home
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: policy
+          configMap:
+            name: rustfs-mail-templates-policy

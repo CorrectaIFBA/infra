@@ -6,3 +6,4 @@ resources:
   - rabbitmq.yaml
   - redis.yaml
   - rustfs.yaml
+  - rustfs-mail-templates.yaml
