@@ -35,6 +35,10 @@ providers:
     enabled: true
   kubernetesIngress:
     enabled: true
+    publishedService:
+      enabled: false
+    ingressEndpoint:
+      ip: 100.64.0.3
 service:
   enabled: true
   spec:
