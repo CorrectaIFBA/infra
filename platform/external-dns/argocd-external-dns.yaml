@@ -16,6 +16,12 @@ spec:
         releaseName: external-dns
         valueFiles:
           - $values/platform/external-dns/values.yaml
+        valuesObject:
+          # Omitting this boolean switch keeps Cloudflare records DNS-only.
+          extraArgs: []
+          # Override stale remote values during the bootstrap reconciliation.
+          domainFilters:
+            - staily.dev
   destination:
     server: https://kubernetes.default.svc
     namespace: correcta-platforms

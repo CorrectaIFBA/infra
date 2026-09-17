@@ -5,4 +5,4 @@ resources:
   - postgresql.yaml
   - rabbitmq.yaml
   - redis.yaml
-
+  - rustfs.yaml
