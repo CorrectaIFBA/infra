@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-dns
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  sources:
+    - repoURL: {{ .Values.repo.url }}
+      targetRevision: {{ .Values.repo.revision }}
+      ref: values
+    - repoURL: https://kubernetes-sigs.github.io/external-dns/
+      chart: external-dns
+      targetRevision: {{ .Values.versions.externalDns }}
+      helm:
+        releaseName: external-dns
+        valueFiles:
+          - $values/platform/external-dns/values.yaml
+        valuesObject:
+          domainFilters:
+            - {{ .Values.domain }}
+          txtOwnerId: {{ .Values.dns.txtOwnerId }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ .Release.Namespace }}
+  {{- include "cluster.syncPolicy" . | nindent 2 }}

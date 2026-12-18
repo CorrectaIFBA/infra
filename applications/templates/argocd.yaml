@@ -1,0 +1,36 @@
+# Argo CD manages itself after scripts/install.sh installs it with Helm.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: default
+  sources:
+    - repoURL: {{ .Values.repo.url }}
+      targetRevision: {{ .Values.repo.revision }}
+      ref: values
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-cd
+      targetRevision: {{ .Values.versions.argocd }}
+      helm:
+        releaseName: argocd
+        valueFiles:
+          - $values/platform/argocd/values.yaml
+        valuesObject:
+          global:
+            domain: argocd.{{ .Values.domain }}
+            image:
+              tag: {{ .Values.versions.argocdImage }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ .Release.Namespace }}
+  syncPolicy:
+    automated:
+      # Never prune Argo CD's own resources automatically.
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

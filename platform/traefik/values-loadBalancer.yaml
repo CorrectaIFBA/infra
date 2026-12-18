@@ -1,0 +1,14 @@
+# Traefik behind a Service of type LoadBalancer. The load balancer address is
+# copied to every Ingress status, and external-dns points the DNS records to it.
+deployment:
+  kind: Deployment
+  replicas: 1
+service:
+  spec:
+    type: LoadBalancer
+    # Keeps the client IP, needed by the admin-allowlist Middleware.
+    externalTrafficPolicy: Local
+providers:
+  kubernetesIngress:
+    publishedService:
+      enabled: true

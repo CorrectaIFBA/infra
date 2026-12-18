@@ -1,0 +1,12 @@
+# Restricts admin-only routes (RustFS console) to adminCidrs.
+# Use from an Ingress in correcta-platforms with the annotation:
+#   traefik.ingress.kubernetes.io/router.middlewares: correcta-platforms-admin-allowlist@kubernetescrd
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: admin-allowlist
+  namespace: correcta-platforms
+spec:
+  ipAllowList:
+    sourceRange:
+      {{- toYaml .Values.adminCidrs | nindent 6 }}

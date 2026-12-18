@@ -1,0 +1,36 @@
+{{- if .Values.kata.enabled }}
+# Kata Containers: pods with runtimeClassName: kata run in their own VM.
+# Nodes need /dev/kvm and containerd or CRI-O (scripts/kata-node.sh check).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kata
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  sources:
+    # OCI Helm repository, declared in platform/argocd/values.yaml.
+    - repoURL: ghcr.io/kata-containers/kata-deploy-charts
+      chart: kata-deploy
+      targetRevision: {{ .Values.versions.kata }}
+      helm:
+        releaseName: kata-deploy
+        valueFiles:
+          - $values/platform/kata/values.yaml
+        valuesObject:
+          k8sDistribution: {{ .Values.kata.k8sDistribution }}
+    # ValidatingAdmissionPolicy against io.katacontainers.* annotations.
+    - repoURL: {{ .Values.repo.url }}
+      targetRevision: {{ .Values.repo.revision }}
+      path: platform/kata/manifests
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kata-system
+  {{- include "cluster.syncPolicy" . | nindent 2 }}
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+{{- end }}

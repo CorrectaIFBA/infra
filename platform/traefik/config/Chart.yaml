@@ -1,0 +1,5 @@
+apiVersion: v2
+name: traefik-config
+description: Traefik middlewares shared by Correcta Ingresses.
+type: application
+version: 1.0.0

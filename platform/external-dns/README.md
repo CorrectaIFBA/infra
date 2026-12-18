@@ -1,5 +1,9 @@
 # external-dns
 
-external-dns manages correcta.staily.dev and its service subdomains. Every
-Ingress sets its target to 100.64.0.3 and disables Cloudflare proxying.
-Upsert-only policy prevents this reduced stack from deleting unrelated records.
+external-dns manages the Cloudflare zone of the cluster domain (`domainFilters`
+comes from applications/values.yaml). It reads the hosts of every Ingress and
+creates DNS-only A records to the address in the Ingress status. TXT records
+mark the records it owns (`txtOwnerId`); it never touches other records.
+
+It needs the Secret `cloudflare-api-token-secret` (key `CF_API_TOKEN`) in
+`correcta-platforms`, with Zone:DNS:Edit and Zone:Zone:Read on the zone.

@@ -1,0 +1,43 @@
+# Pods may not carry Kata runtime annotations (io.katacontainers.*). Kata forwards some of
+# them to the runtime, and several advisories came through exactly that path:
+#   CVE-2026-50540  io.katacontainers.config_path loads a host config chosen by the pod
+#   CVE-2026-44210  ...hypervisor.virtio_fs_extra_args injects virtiofsd arguments
+#   (kernel_params turns on the agent debug console in the same chain)
+# Fixed upstream (kata 3.31.0 / 4.0.0), and kata-deploy 4.4.0 forwards only what each
+# runtime config enables; this policy is the second layer, so a future default or a
+# misconfigured shim cannot be reached by whoever can create pods.
+# Synced by the Argo CD Application "kata". Checked by
+# testing/security-regression.sh (kept out of the public repositories) with server-side dry runs.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: correcta-deny-kata-annotations
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: >-
+        !has(object.metadata.annotations) ||
+        object.metadata.annotations.all(key, !key.startsWith('io.katacontainers.'))
+      message: "Pods may not set io.katacontainers.* annotations; Kata configuration is operator-owned."
+      reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: correcta-deny-kata-annotations
+spec:
+  policyName: correcta-deny-kata-annotations
+  validationActions: ["Deny"]
+  matchResources:
+    # kata-deploy's own pods and the system namespaces are left alone.
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: ["kube-system", "kata-system"]

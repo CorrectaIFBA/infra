@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  sources:
+    - repoURL: https://traefik.github.io/charts
+      chart: traefik
+      targetRevision: {{ .Values.versions.traefik }}
+      helm:
+        releaseName: traefik
+        valueFiles:
+          - $values/platform/traefik/values.yaml
+          - $values/platform/traefik/values-{{ .Values.ingress.mode }}.yaml
+        {{- if eq .Values.ingress.mode "hostNetwork" }}
+        valuesObject:
+          providers:
+            kubernetesIngress:
+              ingressEndpoint:
+                ip: {{ required "ingress.ip is required with ingress.mode=hostNetwork" .Values.ingress.ip | quote }}
+        {{- end }}
+    # admin-allowlist Middleware.
+    - repoURL: {{ .Values.repo.url }}
+      targetRevision: {{ .Values.repo.revision }}
+      path: platform/traefik/config
+      ref: values
+      helm:
+        valuesObject:
+          adminCidrs:
+            {{- toYaml .Values.adminCidrs | nindent 12 }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ .Release.Namespace }}
+  {{- include "cluster.syncPolicy" . | nindent 2 }}
+    syncOptions:
+      - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true

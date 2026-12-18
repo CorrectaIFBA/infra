@@ -1,11 +1,16 @@
 provider:
   name: cloudflare
+sources:
+  - ingress
 domainFilters:
-  # Cloudflare exposes the authoritative zone, not each delegated subdomain.
-  - staily.dev
-policy: upsert-only
+  - correcta.live
+# The zone belongs to Correcta. sync also deletes records of removed Ingresses,
+# but only records this instance owns (TXT registry with txtOwnerId).
+policy: sync
 registry: txt
-txtOwnerId: CORRECTA_PRODUCTION
+txtOwnerId: correcta-production
+# No --cloudflare-proxied flag: records are DNS-only, so Traefik gets the real
+# client IP and cert-manager issues the certificates.
 env:
   - name: CF_API_TOKEN
     valueFrom:

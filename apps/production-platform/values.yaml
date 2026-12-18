@@ -1,0 +1,17 @@
+# domain and storageClass come from applications/values.yaml.
+domain: correcta.live
+# Empty means the cluster default StorageClass.
+storageClass: ""
+
+images:
+  postgresql: postgres:19.0-alpine
+  rabbitmq: rabbitmq:4.4.2-management-alpine
+  redis: redis:8.8.6-alpine
+  rustfs: rustfs/rustfs:1.0.7
+  rustfsClient: rustfs/rc:v0.1.38@sha256:3c080aff53f0d3b06554fd08711d05c80be40bd7e56001874d7df5e18d5ec88a
+
+storage:
+  postgresql: 20Gi
+  rabbitmq: 5Gi
+  redis: 5Gi
+  rustfs: 50Gi

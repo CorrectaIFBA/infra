@@ -1,69 +1,97 @@
-# Correcta infrastructure
+# Correcta infra
 
-This repository contains the Kubernetes GitOps state for Correcta, the IFBA
-platform for submitting and automatically grading programming assignments.
+Estado GitOps (Argo CD) da plataforma do Correcta. O mesmo repositório instala
+o cluster de produção (VM GCP com k3s) e qualquer outro cluster Kubernetes
+>= 1.30: os valores que mudam de um cluster para outro são parâmetros do
+script de instalação.
 
-## Scope
+O processo completo, com diagrama de implantação, está em
+[`../docs/implantacao.md`](../docs/implantacao.md).
 
-- Core: Traefik, Argo CD, cert-manager, external-dns, Infisical and Registry.
-- Production platform: PostgreSQL, RabbitMQ, Redis and RustFS.
-- Apps: correcta-web, correcta-identity-service and
-  correcta-forward-auth-middleware.
+Por enquanto o repositório tem só a plataforma. Os apps (core-service,
+forward-auth, transactional-mail-sender) e os componentes Infisical e Registry
+estão estacionados em `../infra-parked/`.
 
-Only two namespaces are used:
+## Instalação
 
-| Namespace | Contents |
+```sh
+# produção (VM GCP)
+CF_API_TOKEN=... REPO_SSH_KEY=~/.ssh/correcta-infra-deploy \
+  scripts/install.sh --config clusters/gcp-production.env
+
+# qualquer cluster
+scripts/install.sh --domain exemplo.org --ingress-mode loadBalancer --kata false
+scripts/install.sh --help
+```
+
+Requisitos: `kubectl` e `helm` com o cluster no contexto atual, uma zona do
+domínio na Cloudflare e um token de API dela. Para o Kata, nós com `/dev/kvm`
+e containerd ou CRI-O.
+
+## Estrutura
+
+```
+bootstrap/namespaces.yaml   correcta e correcta-platforms
+applications/               chart Helm "app of apps": uma Application por componente
+  values.yaml               parâmetros por cluster e versões dos charts
+clusters/                   arquivos de parâmetros para scripts/install.sh
+platform/
+  argocd/                   values do chart argo-cd (Argo CD se autogerencia)
+  cert-manager/             values do chart e chart config/ (ClusterIssuer, Certificates)
+  traefik/                  values comuns, values por modo e chart config/ (Middleware)
+  external-dns/             values do chart (Cloudflare)
+  kata/                     values do kata-deploy e política de anotações
+apps/production-platform/   chart: PostgreSQL, RabbitMQ, Redis, RustFS
+scripts/
+  install.sh                instalação agnóstica em um cluster existente
+  create-secrets.sh         Secrets fora do Git (chamado pelo install.sh)
+  kata-node.sh              checagem do nó e smoke test do Kata
+```
+
+## Versões
+
+| Componente | Versão |
 | --- | --- |
-| correcta | Correcta application workloads |
-| correcta-platforms | Core infrastructure and production stateful services |
+| Argo CD | chart argo-cd 10.20.12, imagem v3.6.7 |
+| cert-manager | v1.22.0 |
+| Traefik | chart 43.3.1 (Traefik v3.8) |
+| external-dns | chart 1.24.0 (v0.24) |
+| Kata Containers | kata-deploy 4.4.0 |
+| PostgreSQL | 19.0-alpine |
+| RabbitMQ | 4.4.2-management-alpine |
+| Redis | 8.8.6-alpine |
+| RustFS | 1.0.7 (cliente rc v0.1.38) |
 
-All hostnames are unproxied Cloudflare records resolving to 100.64.0.3.
+Charts em `applications/values.yaml` (`versions`); imagens em
+`apps/production-platform/values.yaml`.
 
-| URL | Component |
+## Uso no dia a dia
+
+- Toda mudança é um commit na branch que o cluster acompanha (`main`). O Argo CD
+  sincroniza sozinho (prune e self-heal); mudanças feitas à mão com kubectl são
+  desfeitas.
+- Os parâmetros do cluster (domínio, IP, modo do ingress, CIDRs de admin) ficam
+  na Application `root`, criada pelo script. Para mudá-los, edite o arquivo em
+  `clusters/` e rode o `install.sh` de novo.
+- Novo componente: crie a pasta em `platform/` ou `apps/` e um template de
+  Application em `applications/templates/`.
+- Ingress novo: `ingressClassName: traefik` e host em `*.<domínio>`. No
+  namespace correcta-platforms use `secretName: correcta-platforms-tls`; em
+  outro namespace, a anotação `cert-manager.io/cluster-issuer: letsencrypt-correcta`.
+  external-dns cria o registro DNS sozinho.
+- Secrets nunca vão para o Git. Para ler uma senha gerada:
+  `kubectl -n correcta-platforms get secret postgresql-credentials -o jsonpath='{.data.POSTGRES_PASSWORD}' | base64 -d`
+
+## Secrets
+
+Criados por `scripts/create-secrets.sh` em `correcta-platforms`:
+
+| Secret | Chaves |
 | --- | --- |
-| https://correcta.staily.dev/ | Correcta web |
-| https://correcta.staily.dev/api/identity | Identity service |
-| https://correcta.staily.dev/api/forward-auth | Forward-auth service |
-| https://traefik.correcta.staily.dev/ | Traefik |
-| https://argocd.correcta.staily.dev/ | Argo CD |
-| https://infisical.correcta.staily.dev/ | Infisical |
-| https://docker.correcta.staily.dev/v2/ | OCI Registry API |
-| https://s3.correcta.staily.dev/ | Internal S3-compatible RustFS API |
-| https://s3-console.correcta.staily.dev/rustfs/console/ | Internal RustFS console |
-
-Images are named docker.correcta.staily.dev/correcta/APP:TAG.
-
-## Bootstrap
-
-The complete host, credential, secret, image-push and deployment procedure is in
-[Cluster Setup.md](../Cluster%20Setup.md).
-Template Secret manifests live in [secrets](../secrets/README.md), outside this
-GitOps tree.
-
-1. Ensure correcta.staily.dev and its required subdomains can be managed in
-   Cloudflare. external-dns creates DNS-only records pointing to 100.64.0.3.
-2. Run: kubectl apply -f platform/argocd/namespaces.yaml
-3. Run: kubectl apply -k platform/argocd --server-side
-4. Create the out-of-repository secrets documented below.
-5. Apply the Argo Application manifests in this order: cert-manager, Traefik,
-   external-dns, Infisical, Registry, production platform, then the apps.
-
-The Argo applications use git@github.com:CorrectaIFBA/infra.git. Update repoURL in
-the Application manifests if the repository is hosted elsewhere.
-
-Required secrets:
-
-| Namespace | Secret | Required keys |
-| --- | --- | --- |
-| correcta-platforms | cloudflare-api-token-secret | CF_API_TOKEN |
-| correcta-platforms | infisical-bootstrap | See platform/infisical/README.md |
-| correcta-platforms | registry-secret | registry.password, REGISTRY_HTTP_SECRET |
-| correcta-platforms | postgresql-credentials | POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB |
-| correcta-platforms | rabbitmq-credentials | RABBITMQ_DEFAULT_USER, RABBITMQ_DEFAULT_PASS, RABBITMQ_DEFAULT_VHOST |
-| correcta-platforms | redis-credentials | REDIS_PASSWORD |
-| correcta-platforms | rustfs-credentials | RUSTFS_ACCESS_KEY, RUSTFS_SECRET_KEY |
-| correcta-platforms | rustfs-mail-templates-credentials | RUSTFS_ACCESS_KEY, RUSTFS_SECRET_KEY |
-| correcta | regcred | Kubernetes Docker config; manually bootstrapped |
-| correcta | infisical-universal-auth | clientId, clientSecret; manually bootstrapped |
-| correcta | correcta-identity-service-secrets | Generated by Infisical |
-| correcta | correcta-forward-auth-middleware-secrets | Generated by Infisical |
+| cloudflare-api-token-secret | CF_API_TOKEN |
+| correcta-infra-repository | type, url, sshPrivateKey ou username/password (credencial do Argo CD para o Git) |
+| postgresql-credentials | POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB |
+| rabbitmq-credentials | RABBITMQ_DEFAULT_USER, RABBITMQ_DEFAULT_PASS, RABBITMQ_DEFAULT_VHOST |
+| redis-credentials | REDIS_PASSWORD |
+| rustfs-credentials | RUSTFS_ACCESS_KEY, RUSTFS_SECRET_KEY |
+| rustfs-mail-templates-credentials | RUSTFS_ACCESS_KEY, RUSTFS_SECRET_KEY |

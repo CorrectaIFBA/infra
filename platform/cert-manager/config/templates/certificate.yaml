@@ -1,0 +1,31 @@
+# Wildcard for the platform services (s3, s3-console, ...).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: correcta-platforms
+  namespace: correcta-platforms
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  secretName: correcta-platforms-tls
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt-correcta
+  dnsNames:
+    - "*.{{ .Values.domain }}"
+---
+# Apex domain, for the web application.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: correcta
+  namespace: correcta
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  secretName: correcta-tls
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt-correcta
+  dnsNames:
+    - {{ .Values.domain | quote }}

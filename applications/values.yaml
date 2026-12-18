@@ -1,0 +1,43 @@
+# Per-cluster parameters. scripts/install.sh fills them in the root Application
+# (helm.valuesObject); the defaults below are only fallbacks.
+
+# Git repository Argo CD reads.
+repo:
+  url: git@github.com:CorrectaIFBA/infra.git
+  revision: main
+
+# Base domain: argocd.<domain>, s3.<domain>, s3-console.<domain>. Cloudflare zone.
+domain: correcta.live
+# Let's Encrypt account e-mail. Empty means admin@<domain>.
+acmeEmail: ""
+# Source addresses allowed on admin routes (RustFS console).
+adminCidrs:
+  - 127.0.0.1/32
+# StorageClass for the databases and RustFS. Empty means the cluster default.
+storageClass: ""
+
+ingress:
+  # loadBalancer: Traefik Deployment behind a Service of type LoadBalancer
+  #               (managed clusters, MetalLB, k3s ServiceLB).
+  # hostNetwork:  Traefik DaemonSet on ports 80/443 of each node (single VM).
+  mode: loadBalancer
+  # hostNetwork only: public IP written to the Ingress status (DNS target).
+  ip: ""
+
+dns:
+  # Marks the DNS records this cluster owns in the zone.
+  txtOwnerId: correcta
+
+kata:
+  enabled: true
+  # k8s, k3s, rke2, k0s or microk8s.
+  k8sDistribution: k8s
+
+# Chart versions. scripts/install.sh reads argocd from here for the first install.
+versions:
+  argocd: 10.20.12        # Argo CD v3.6.x
+  argocdImage: v3.6.7
+  certManager: v1.22.0
+  traefik: 43.3.1         # Traefik v3.8
+  externalDns: 1.24.0     # external-dns v0.24
+  kata: 4.4.0

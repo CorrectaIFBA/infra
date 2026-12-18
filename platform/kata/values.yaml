@@ -1,0 +1,16 @@
+# k8sDistribution comes from applications/values.yaml (kata.k8sDistribution).
+# daemonset keeps kata-deploy as a normal resource Argo CD watches, and it
+# installs Kata on nodes added later. The chart default (job) runs as Helm hooks.
+deploymentMode: daemonset
+# Only the shim the runner uses; the others would add RuntimeClasses nobody asks for.
+shims:
+  disableAll: true
+  qemu-runtime-rs:
+    enabled: true
+defaultShim:
+  amd64: qemu-runtime-rs
+# RuntimeClass "kata", the name the runner Deployment asks for.
+runtimeClasses:
+  enabled: true
+  createDefault: true
+  defaultName: kata

@@ -1,23 +1,15 @@
-deployment:
-  kind: DaemonSet
-  dnsPolicy: ClusterFirstWithHostNet
-updateStrategy:
-  type: RollingUpdate
-  rollingUpdate:
-    maxUnavailable: 1
-    maxSurge: 0
-hostNetwork: true
+# Common values for the traefik Helm chart. Mode-specific values are in
+# values-loadBalancer.yaml and values-hostNetwork.yaml.
 ingressRoute:
   dashboard:
     enabled: false
+ingressClass:
+  enabled: true
+  # Every Correcta Ingress sets ingressClassName; do not take over the cluster default.
+  isDefaultClass: false
+  name: traefik
 ports:
-  traefik:
-    port: 9000
-    expose:
-      default: true
   web:
-    port: 80
-    exposedPort: 80
     http:
       redirections:
         entryPoint:
@@ -25,8 +17,6 @@ ports:
           scheme: https
           permanent: true
   websecure:
-    port: 443
-    exposedPort: 443
     http:
       tls:
         enabled: true
@@ -35,20 +25,3 @@ providers:
     enabled: true
   kubernetesIngress:
     enabled: true
-    publishedService:
-      enabled: false
-    ingressEndpoint:
-      ip: 100.64.0.3
-service:
-  enabled: true
-  spec:
-    type: ClusterIP
-podSecurityContext:
-  runAsUser: 0
-  runAsGroup: 0
-  runAsNonRoot: false
-securityContext:
-  allowPrivilegeEscalation: false
-  capabilities:
-    add: [NET_BIND_SERVICE]
-    drop: [ALL]

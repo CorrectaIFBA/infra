@@ -1,9 +1,14 @@
 # cert-manager
 
-Create the shared Cloudflare token before syncing:
+cert-manager issues Let's Encrypt certificates with the Cloudflare DNS-01
+solver. `config/` is a small chart (values: `domain`, `acmeEmail`) with:
 
-    kubectl -n correcta-platforms create secret generic cloudflare-api-token-secret \
-      --from-literal=CF_API_TOKEN=TOKEN
+| Resource | Namespace | Secret | Names |
+| --- | --- | --- | --- |
+| ClusterIssuer letsencrypt-correcta | cluster | letsencrypt-correcta-account | |
+| Certificate correcta-platforms | correcta-platforms | correcta-platforms-tls | `*.<domain>` |
+| Certificate correcta | correcta | correcta-tls | `<domain>` (future web app) |
 
-The token needs Zone:DNS:Edit and Zone:Zone:Read for staily.dev.
-
+The Argo CD Ingress uses the `cert-manager.io/cluster-issuer` annotation and
+gets its own certificate (`argocd-server-tls`). It uses the same Secret as
+external-dns, `cloudflare-api-token-secret`.

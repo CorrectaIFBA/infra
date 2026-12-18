@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: production-platform
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repo.url }}
+    targetRevision: {{ .Values.repo.revision }}
+    path: apps/production-platform
+    helm:
+      valuesObject:
+        domain: {{ .Values.domain }}
+        storageClass: {{ .Values.storageClass | quote }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ .Release.Namespace }}
+  {{- include "cluster.syncPolicy" . | nindent 2 }}
+    syncOptions:
+      - SkipDryRunOnMissingResource=true
