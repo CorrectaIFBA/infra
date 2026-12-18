@@ -6,7 +6,7 @@ chart in `applications/templates/`, with per-cluster values from
 
 | Folder | Application | Namespace | Sync wave |
 | --- | --- | --- | --- |
-| argocd | argocd | correcta-platforms | -1 |
+| argocd | argocd | correcta-platforms | 4 |
 | cert-manager | cert-manager | correcta-platforms | 0 |
 | traefik | traefik | correcta-platforms | 1 |
 | external-dns | external-dns | correcta-platforms | 1 |

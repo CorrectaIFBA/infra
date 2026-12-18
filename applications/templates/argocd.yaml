@@ -1,11 +1,13 @@
 # Argo CD manages itself after scripts/install.sh installs it with Helm.
+# Last wave: its Ingress is only Healthy once Traefik (wave 1) writes the Ingress status;
+# an earlier wave would block the root Application forever.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: argocd
   namespace: {{ .Release.Namespace }}
   annotations:
-    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-wave: "4"
 spec:
   project: default
   sources:
