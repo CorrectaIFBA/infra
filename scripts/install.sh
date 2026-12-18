@@ -124,8 +124,14 @@ else
 fi
 
 # Another Traefik (for example the one bundled with k3s) would own the IngressClass "traefik".
-if owner_ns="$(kubectl get ingressclass traefik -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-namespace}' 2>/dev/null)"; then
-  [[ "$owner_ns" == "$ns" ]] || fail "IngressClass traefik already belongs to another Traefik (namespace '${owner_ns:-unknown}'). On k3s, start the server with --disable=traefik."
+# Ours is tracked by the Argo CD Application "traefik" (or, from a plain Helm install, by
+# a Helm release in correcta-platforms).
+if kubectl get ingressclass traefik >/dev/null 2>&1; then
+  tracking_id="$(kubectl get ingressclass traefik -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/tracking-id}')"
+  helm_ns="$(kubectl get ingressclass traefik -o jsonpath='{.metadata.annotations.meta\.helm\.sh/release-namespace}')"
+  if [[ "$tracking_id" != traefik:* && "$helm_ns" != "$ns" ]]; then
+    fail "IngressClass traefik already belongs to another Traefik (Helm namespace '${helm_ns:-unknown}'). On k3s, start the server with --disable=traefik."
+  fi
 fi
 
 if [[ "$KATA" == true ]]; then

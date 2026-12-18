@@ -38,16 +38,22 @@ spec:
           ports:
             - {name: amqp, containerPort: 5672}
             - {name: management, containerPort: 15672}
+          # rabbitmq-diagnostics starts an Erlang VM per call, which takes more than
+          # the default 1 s probe timeout; with 1 s the liveness probe restarts a
+          # healthy broker.
           readinessProbe:
             exec:
               command: [rabbitmq-diagnostics, -q, check_running]
             initialDelaySeconds: 15
-            periodSeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 10
           livenessProbe:
             exec:
               command: [rabbitmq-diagnostics, -q, ping]
-            initialDelaySeconds: 45
-            periodSeconds: 15
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 15
+            failureThreshold: 4
           resources:
             requests: {cpu: 100m, memory: 256Mi}
             limits: {cpu: "1", memory: 1Gi}
