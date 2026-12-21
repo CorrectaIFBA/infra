@@ -49,8 +49,9 @@ spec:
             httpGet: {path: /actuator/health/readiness, port: http}
             periodSeconds: 10
           # The five services ran in five JVMs before. The image uses -XX:MaxRAMPercentage=75.
+          # Small CPU request: the node has 1 allocatable core (2 vCPU, 1 reserved). The limit allows bursts.
           resources:
-            requests: {cpu: 500m, memory: 768Mi}
+            requests: {cpu: 100m, memory: 768Mi}
             limits: {cpu: "2", memory: 2Gi}
           securityContext:
             allowPrivilegeEscalation: false
