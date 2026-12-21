@@ -57,7 +57,7 @@ spec:
             tcpSocket: {port: http}
             initialDelaySeconds: 10
           resources:
-            requests: {cpu: 50m, memory: 64Mi}
+            requests: {cpu: 10m, memory: 64Mi}
             limits: {memory: 512Mi}
           securityContext:
             allowPrivilegeEscalation: false

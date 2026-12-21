@@ -8,11 +8,14 @@ infisical:
   replicaCount: 1
   fullnameOverride: infisical
   kubeSecretRef: infisical-bootstrap
+  # No timestamp annotation: otherwise every Argo CD sync restarts the pod.
+  rolloutOnEveryRender: false
   autoBootstrap:
     enabled: false
   resources:
     requests:
-      cpu: 100m
+      # The node has 1 allocatable core; a rolling update needs room for a second pod.
+      cpu: 50m
       memory: 512Mi
     limits:
       memory: 1500Mi
