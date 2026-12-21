@@ -1,2 +1,8 @@
 adminCidrs:
   - 127.0.0.1/32
+# Sources accepted without Cloudflare: the node (127.0.0.1, Traefik in the host network),
+# pods and docker bridges. Every other source that is not a Cloudflare address gets 403.
+internalCidrs:
+  - 127.0.0.1/32
+  - 10.42.0.0/16
+  - 172.16.0.0/12

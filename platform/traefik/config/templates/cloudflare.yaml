@@ -1,0 +1,16 @@
+# Entry point middleware of websecure (platform/traefik/values.yaml). Plugin:
+# github.com/agence-gaya/traefik-plugin-cloudflare. trustedCIDRs empty means Cloudflare's
+# published ranges, refreshed every refreshInterval.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: cloudflare
+  namespace: correcta-platforms
+spec:
+  plugin:
+    cloudflare:
+      trustedCIDRs: []
+      allowedCIDRs:
+        {{- toYaml .Values.internalCidrs | nindent 8 }}
+      refreshInterval: 24h
+      overwriteRequestHeader: true

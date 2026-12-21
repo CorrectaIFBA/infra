@@ -9,8 +9,11 @@ domainFilters:
 policy: sync
 registry: txt
 txtOwnerId: correcta-production
-# No --cloudflare-proxied flag: records are DNS-only, so Traefik gets the real
-# client IP and cert-manager issues the certificates.
+# Records go through the Cloudflare proxy. Traefik restores the visitor IP with the
+# Cloudflare plugin (platform/traefik). cert-manager uses DNS-01, so the proxy does not
+# get in the way of the certificates. The zone SSL mode must be Full (strict).
+extraArgs:
+  - --cloudflare-proxied
 env:
   - name: CF_API_TOKEN
     valueFrom:

@@ -20,8 +20,20 @@ ports:
     http:
       tls:
         enabled: true
+      # Every HTTPS route first goes through the Cloudflare plugin (config/templates/cloudflare.yaml):
+      # it rejects sources that are not Cloudflare or internal, and restores the visitor IP.
+      middlewares:
+        - correcta-platforms-cloudflare@kubernetescrd
 providers:
   kubernetesCRD:
     enabled: true
   kubernetesIngress:
     enabled: true
+# Restores the visitor IP behind the Cloudflare proxy (CF-Connecting-IP, CF-Visitor).
+# It rewrites X-Forwarded-For, X-Real-IP and the remote address, so ipAllowList middlewares
+# (admin-allowlist) see the visitor. Traefik downloads the plugin when it starts.
+experimental:
+  plugins:
+    cloudflare:
+      moduleName: github.com/agence-gaya/traefik-plugin-cloudflare
+      version: v1.2.0

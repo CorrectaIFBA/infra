@@ -17,5 +17,17 @@ The dashboard is not published:
     kubectl -n correcta-platforms port-forward deploy/traefik 8080:8080   # loadBalancer
     kubectl -n correcta-platforms port-forward daemonset/traefik 9002:9002 # hostNetwork
 
-`config/` is a small chart with the `admin-allowlist` Middleware (source CIDRs
-from `adminCidrs`), used by admin-only routes such as the RustFS console.
+`config/` is a small chart with two Middlewares:
+
+- `admin-allowlist` (source CIDRs from `adminCidrs`), used by admin-only routes such
+  as the RustFS console.
+- `cloudflare`, the plugin `github.com/agence-gaya/traefik-plugin-cloudflare`, on the
+  `websecure` entry point for every route. The DNS records are proxied by Cloudflare
+  (external-dns `--cloudflare-proxied`). The plugin accepts only Cloudflare addresses
+  and `internalCidrs` (node, pods, docker bridges), and replaces the remote address,
+  `X-Forwarded-For` and `X-Real-IP` with `CF-Connecting-IP`. `admin-allowlist` therefore
+  compares the visitor IP, not the Cloudflare edge.
+
+With the proxy on, the zone SSL mode must be Full (strict): Traefik redirects port 80
+to 443, so Flexible loops. Cloudflare limits a request body to 100 MB on the Free plan,
+which also applies to uploads through `s3.<domain>`.
