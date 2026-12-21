@@ -31,7 +31,7 @@ dns:
 infisical:
   # Public Ingress infisical.<domain>. Turn on only after scripts/bootstrap-infisical.sh has
   # created the administrator: the first account that signs up becomes the administrator.
-  ingress: false
+  ingress: true
 
 kata:
   enabled: true
