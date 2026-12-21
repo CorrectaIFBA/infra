@@ -1,0 +1,4 @@
+domain: correcta.live
+# Off until the first administrator exists (scripts/bootstrap-infisical.sh): the first account
+# that signs up becomes the instance administrator.
+ingress: false

@@ -250,7 +250,7 @@ info "Namespaces"
 kubectl apply -f "$infra_dir/bootstrap/namespaces.yaml"
 
 info "Secrets"
-KUBECTL=kubectl "$infra_dir/scripts/create-secrets.sh"
+DOMAIN="$DOMAIN" KUBECTL=kubectl "$infra_dir/scripts/create-secrets.sh"
 
 info "Argo CD (Helm chart argo-cd $argocd_chart)"
 "${helm_cmd[@]}"

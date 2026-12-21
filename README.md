@@ -8,9 +8,10 @@ script de instalação.
 O processo completo, com diagrama de implantação, está em
 [`../docs/implantacao.md`](../docs/implantacao.md).
 
-Por enquanto o repositório tem só a plataforma. Os apps (core-service,
-forward-auth, transactional-mail-sender) e os componentes Infisical e Registry
-estão estacionados em `../infra-parked/`.
+Além da plataforma, o repositório tem o Registry privado, o Infisical e o
+core-service (`apps/correcta-core-service`, só a rota `/api/identity` por
+enquanto). O forward-auth e o transactional-mail-sender continuam em
+`../infra-parked/`.
 
 ## Instalação
 
@@ -41,7 +42,10 @@ platform/
   traefik/                  values comuns, values por modo e chart config/ (Middleware)
   external-dns/             values do chart (Cloudflare)
   kata/                     values do kata-deploy e política de anotações
+  registry/                 chart do Registry privado (docker.<domínio>, só nó e pods)
+  infisical/                values do Infisical e chart config/ (Ingress)
 apps/production-platform/   chart: PostgreSQL, RabbitMQ, Redis, RustFS
+apps/correcta-core-service/ kustomize: base e overlays/production
 scripts/
   install.sh                instalação agnóstica em um cluster existente
   create-secrets.sh         Secrets fora do Git (chamado pelo install.sh)
@@ -61,6 +65,9 @@ scripts/
 | RabbitMQ | 4.4.2-management-alpine |
 | Redis | 8.8.6-alpine |
 | RustFS | 1.0.7 (cliente rc v0.1.38) |
+| Registry | registry 3.0.0 |
+| Infisical | chart infisical-standalone 1.12.19 (v0.167.29), secrets-operator 0.11.22 |
+| Plugin Cloudflare do Traefik | agence-gaya/traefik-plugin-cloudflare v1.2.0 |
 
 Charts em `applications/values.yaml` (`versions`); imagens em
 `apps/production-platform/values.yaml`.

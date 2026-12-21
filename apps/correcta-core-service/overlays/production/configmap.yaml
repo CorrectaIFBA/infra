@@ -1,0 +1,13 @@
+# Non-secret settings. The secret ones are in correcta-core-service-secrets (base/infisical-secret.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: correcta-core-service
+data:
+  # One database; Flyway creates the core, identity, cohort, assessment, workspace and evaluation schemas.
+  ENV_DATASOURCE_POSTGRES_URL: jdbc:postgresql://postgresql.correcta-platforms.svc.cluster.local:5432/correcta
+  ENV_JPA_DDL_AUTO: validate
+  ENV_SPRINGDOC_ENABLED: "false"
+  ENV_APP_URL: https://correcta.live
+  ENV_WEBSOCKET_ALLOWED_ORIGINS: https://correcta.live
+  ENV_IDENTITIES_ACCOUNT_ACTIVATION_BASE_URL: https://correcta.live/activate-account

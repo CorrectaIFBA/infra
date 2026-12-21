@@ -1,0 +1,5 @@
+apiVersion: v2
+name: registry
+description: Private OCI image registry for the Correcta images (docker.<domain>), reachable only from the node and pods.
+type: application
+version: 1.0.0

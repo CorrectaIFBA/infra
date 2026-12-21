@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: correcta-core-service
+  labels:
+    app.kubernetes.io/name: correcta-core-service
+spec:
+  # Several replicas are safe (the outbox relay and the submits lock their rows), but preview
+  # WebSocket updates may not reach a socket open on another replica. One replica on the single node.
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: correcta-core-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: correcta-core-service
+    spec:
+      terminationGracePeriodSeconds: 45
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: regcred
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: correcta-core-service
+          image: docker.correcta.live/correcta/core-service:bootstrap
+          envFrom:
+            - configMapRef:
+                name: correcta-core-service
+            - secretRef:
+                name: correcta-core-service-secrets
+          ports:
+            - {name: http, containerPort: 8080}
+          # Flyway runs the migrations of every schema before the first start completes.
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 10
+          # Only the database: a Redis or RabbitMQ outage does not take login down.
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            periodSeconds: 10
+          # The five services ran in five JVMs before. The image uses -XX:MaxRAMPercentage=75.
+          resources:
+            requests: {cpu: 500m, memory: 768Mi}
+            limits: {cpu: "2", memory: 2Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL

@@ -1,0 +1,11 @@
+# domain and storageClass come from applications/values.yaml.
+domain: correcta.live
+storageClass: ""
+image: registry:3.0.0
+storage: 30Gi
+# Source addresses allowed to reach docker.<domain>. Traefik runs in the host network,
+# so the node itself (k3s pulls, the Actions runner) arrives as 127.0.0.1.
+allowedCidrs:
+  - 127.0.0.1/32   # node: containerd pulls and docker push from the runner
+  - 10.42.0.0/16   # k3s pod network
+  - 172.16.0.0/12  # docker bridge networks (buildx container driver)

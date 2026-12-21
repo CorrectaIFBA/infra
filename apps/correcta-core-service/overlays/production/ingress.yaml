@@ -1,0 +1,26 @@
+# Identity: the module reads the JWT itself (login, refresh, /account/me).
+# The routes of cohort, assessment, workspace and evaluation wait for the forward auth
+# (they need the correcta-forward-auth Middleware, see ../../README.md).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: correcta-core-service-identity
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: correcta-correcta-core-drop-identity-headers@kubernetescrd,correcta-correcta-core-strip@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: correcta.live
+      http:
+        paths:
+          - path: /api/identity
+            pathType: Prefix
+            backend:
+              service:
+                name: correcta-core-service
+                port:
+                  name: http
+  tls:
+    - hosts: [correcta.live]
+      # Certificate "correcta" from platform/cert-manager/config.
+      secretName: correcta-tls

@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: correcta
+resources:
+  - ../../base
+  - configmap.yaml
+  - ingress.yaml
+images:
+  # core-service/.github/workflows/release.yml replaces the tag on each push to main.
+  - name: docker.correcta.live/correcta/core-service
+    newTag: sha-854abe5

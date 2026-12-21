@@ -1,0 +1,43 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: infisical
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  project: default
+  sources:
+    - repoURL: https://dl.cloudsmith.io/public/infisical/helm-charts/helm/charts/
+      chart: infisical-standalone
+      targetRevision: {{ .Values.versions.infisical }}
+      helm:
+        releaseName: infisical
+        valueFiles:
+          - $values/platform/infisical/values.yaml
+        valuesObject:
+          infisical:
+            extraEnv:
+              - name: SITE_URL
+                value: https://infisical.{{ .Values.domain }}
+    # Ingress (off until the first administrator exists, see platform/infisical/README.md).
+    - repoURL: {{ .Values.repo.url }}
+      targetRevision: {{ .Values.repo.revision }}
+      path: platform/infisical/config
+      ref: values
+      helm:
+        valuesObject:
+          domain: {{ .Values.domain }}
+          ingress: {{ .Values.infisical.ingress }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ .Release.Namespace }}
+  {{- include "cluster.syncPolicy" . | nindent 2 }}
+  ignoreDifferences:
+    # The chart stamps a timestamp into these on every render.
+    - group: apps
+      kind: Deployment
+      name: infisical
+      jsonPointers:
+        - /metadata/annotations/updatedAt
+        - /spec/template/metadata/annotations/updatedAt

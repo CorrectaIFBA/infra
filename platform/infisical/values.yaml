@@ -1,0 +1,30 @@
+# Values for the infisical-standalone chart (version in applications/values.yaml).
+# Infisical uses the platform PostgreSQL (database and role "infisical") and Redis (database 1).
+# The bundled bitnami PostgreSQL and Redis are off. DB_CONNECTION_URI, REDIS_URL, ENCRYPTION_KEY
+# and AUTH_SECRET come from Secret/infisical-bootstrap (kubeSecretRef, scripts/create-secrets.sh).
+# SITE_URL comes from the Application (applications/templates/infisical.yaml).
+infisical:
+  # Single node: one replica.
+  replicaCount: 1
+  fullnameOverride: infisical
+  kubeSecretRef: infisical-bootstrap
+  autoBootstrap:
+    enabled: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 1500Mi
+
+# Our own Ingress (platform/infisical/config): Traefik, cert-manager wildcard and external-dns.
+ingress:
+  enabled: false
+  nginx:
+    enabled: false
+
+postgresql:
+  enabled: false
+
+redis:
+  enabled: false

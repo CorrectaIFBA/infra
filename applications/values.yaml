@@ -28,6 +28,11 @@ dns:
   # Marks the DNS records this cluster owns in the zone.
   txtOwnerId: correcta
 
+infisical:
+  # Public Ingress infisical.<domain>. Turn on only after scripts/bootstrap-infisical.sh has
+  # created the administrator: the first account that signs up becomes the administrator.
+  ingress: false
+
 kata:
   enabled: true
   # k8s, k3s, rke2, k0s or microk8s.
@@ -41,3 +46,5 @@ versions:
   traefik: 43.3.1         # Traefik v3.8
   externalDns: 1.24.0     # external-dns v0.24
   kata: 4.4.0
+  infisical: 1.12.19          # infisical-standalone, Infisical v0.167.29
+  infisicalOperator: 0.11.22  # secrets-operator
