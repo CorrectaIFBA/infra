@@ -8,4 +8,4 @@ images:
   # frontend/.github/workflows/release.yml replaces the tag on each push to main.
   # "bootstrap" does not exist in the registry: the pod waits for the first release.
   - name: docker.correcta.live/correcta/frontend
-    newTag: bootstrap
+    newTag: sha-c448ff1
