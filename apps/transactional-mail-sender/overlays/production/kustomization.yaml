@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: correcta
+resources:
+  - ../../base
+images:
+  # transactional-mail-sender/.github/workflows/release.yml replaces the tag on each push to main.
+  - name: docker.correcta.live/correcta/transactional-mail-sender
+    newTag: manual-20261222

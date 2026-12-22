@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: transactional-mail-sender
+spec:
+  # One replica on the single node. Several are safe: PostgreSQL holds the idempotency claims.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: transactional-mail-sender
+  template:
+    metadata:
+      labels:
+        app: transactional-mail-sender
+    spec:
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: mailer
+        image: docker.correcta.live/correcta/transactional-mail-sender:bootstrap
+        ports:
+        - containerPort: 8080
+        envFrom:
+        - configMapRef:
+            name: transactional-mail-sender
+        - secretRef:
+            name: transactional-mail-sender-secrets
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 1Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          failureThreshold: 30
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 8080
+          periodSeconds: 10
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - name: regcred

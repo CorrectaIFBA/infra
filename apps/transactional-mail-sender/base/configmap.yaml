@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: transactional-mail-sender
+data:
+  POSTGRES_JDBC_URL: jdbc:postgresql://postgresql.correcta-platforms.svc.cluster.local:5432/transactional_mail_sender
+  POSTGRES_USERNAME: transactional_mail_sender
+  S3_ENDPOINT: http://rustfs.correcta-platforms.svc.cluster.local:9000
+  S3_REGION: us-east-1
+  S3_ALLOWED_BUCKETS: email-templates

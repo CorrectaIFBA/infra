@@ -12,7 +12,8 @@ Além da plataforma, o repositório tem o Registry privado, o Infisical e o
 core-service (`apps/correcta-core-service`, em
 `https://api.correcta.live/v1/core`). O core-service valida o JWT; não há forward
 auth. O frontend (`apps/correcta-frontend`) fica em `https://correcta.live`.
-O transactional-mail-sender continua em `../infra-parked/`.
+O transactional-mail-sender
+(`apps/transactional-mail-sender`) envia os e-mails por SMTP.
 
 ## Instalação
 
@@ -48,9 +49,11 @@ platform/
 apps/production-platform/   chart: PostgreSQL, RabbitMQ, Redis, RustFS
 apps/correcta-core-service/ kustomize: base e overlays/production
 apps/correcta-frontend/     kustomize: base e overlays/production
+apps/transactional-mail-sender/ kustomize: base e overlays/production
 scripts/
   install.sh                instalação agnóstica em um cluster existente
   create-secrets.sh         Secrets fora do Git (chamado pelo install.sh)
+  bootstrap-mailer.sh       banco, usuários, templates e segredos do mailer
   kata-node.sh              checagem do nó e smoke test do Kata
 ```
 
