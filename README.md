@@ -9,9 +9,10 @@ O processo completo, com diagrama de implantação, está em
 [`../docs/implantacao.md`](../docs/implantacao.md).
 
 Além da plataforma, o repositório tem o Registry privado, o Infisical e o
-core-service (`apps/correcta-core-service`, só a rota `/api/identity` por
-enquanto). O forward-auth e o transactional-mail-sender continuam em
-`../infra-parked/`.
+core-service (`apps/correcta-core-service`, em
+`https://api.correcta.live/v1/core`). O core-service valida o JWT; não há forward
+auth. O frontend (`apps/correcta-frontend`) fica em `https://correcta.live`.
+O transactional-mail-sender continua em `../infra-parked/`.
 
 ## Instalação
 
@@ -46,6 +47,7 @@ platform/
   infisical/                values do Infisical e chart config/ (Ingress)
 apps/production-platform/   chart: PostgreSQL, RabbitMQ, Redis, RustFS
 apps/correcta-core-service/ kustomize: base e overlays/production
+apps/correcta-frontend/     kustomize: base e overlays/production
 scripts/
   install.sh                instalação agnóstica em um cluster existente
   create-secrets.sh         Secrets fora do Git (chamado pelo install.sh)

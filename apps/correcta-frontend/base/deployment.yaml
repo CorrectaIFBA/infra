@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: correcta-frontend
+  labels:
+    app.kubernetes.io/name: correcta-frontend
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: correcta-frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: correcta-frontend
+    spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: regcred
+      securityContext:
+        runAsNonRoot: true
+        # User of nginxinc/nginx-unprivileged.
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: correcta-frontend
+          image: docker.correcta.live/correcta/frontend:bootstrap
+          envFrom:
+            - secretRef:
+                name: correcta-frontend-secrets
+                # nginx needs none of them: an Infisical outage must not stop the site.
+                optional: true
+          ports:
+            - {name: http, containerPort: 8080}
+          # Static SPA behind nginx: no health route, / is the probe.
+          startupProbe:
+            httpGet: {path: /, port: http}
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /, port: http}
+            timeoutSeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /, port: http}
+            timeoutSeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL

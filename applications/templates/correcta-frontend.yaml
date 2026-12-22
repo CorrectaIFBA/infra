@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: correcta-frontend
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repo.url }}
+    targetRevision: {{ .Values.repo.revision }}
+    # frontend/.github/workflows/release.yml changes the image tag here.
+    path: apps/correcta-frontend/overlays/production
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: correcta
+  {{- include "cluster.syncPolicy" . | nindent 2 }}
+    syncOptions:
+      - SkipDryRunOnMissingResource=true

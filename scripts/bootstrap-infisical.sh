@@ -135,6 +135,10 @@ put /correcta-core-service \
   "ENV_REDIS_URL=redis://:$redis_password@redis.$ns.svc.cluster.local:6379" \
   "ENV_IDENTITIES_JWT_SECRET=$jwt_secret"
 
+# frontend (apps/correcta-frontend/base/infisical-secret.yaml): no secrets yet, only the path.
+folder correcta-frontend
+echo "ok       prod/correcta-frontend"
+
 # --- 5. Operator identity ---
 identity_id="$(call GET "/v2/organizations/$org_id/identity-memberships" \
   | jq -r '.identityMemberships[] | select(.identity.name == "correcta-secrets-operator") | .identity.id')"

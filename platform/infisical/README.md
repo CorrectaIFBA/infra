@@ -20,7 +20,8 @@ Infisical stores its data in the platform PostgreSQL (database and role `infisic
    - waits for Infisical and creates the instance administrator (`/api/v1/admin/bootstrap`),
      with the password stored in `Secret/infisical-admin`;
    - turns off sign-up;
-   - creates the `correcta` project, the path `/correcta-core-service` with its secrets, and
+   - creates the `correcta` project, the path `/correcta-core-service` with its secrets, the
+     empty path `/correcta-frontend`, and
      the read-only machine identity `correcta-secrets-operator`, whose Universal Auth
      credentials go to `Secret/infisical-universal-auth` in `correcta`.
 3. Set `infisical.ingress: true` in `applications/values.yaml`. The Ingress stays off until the
