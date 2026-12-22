@@ -9,5 +9,7 @@ data:
   ENV_JPA_DDL_AUTO: validate
   ENV_SPRINGDOC_ENABLED: "false"
   ENV_APP_URL: https://correcta.live
+  # Origins of the web app, for CORS: the API is on another host.
+  ENV_ALLOWED_ORIGINS: https://correcta.live
   ENV_WEBSOCKET_ALLOWED_ORIGINS: https://correcta.live
   ENV_IDENTITIES_ACCOUNT_ACTIVATION_BASE_URL: https://correcta.live/activate-account

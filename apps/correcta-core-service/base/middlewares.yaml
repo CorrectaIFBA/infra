@@ -1,4 +1,4 @@
-# Removes the module prefix: the paths behind each prefix are the same as in the old services.
+# Removes the public prefix: https://api.correcta.live/v1/core/<path> reaches the service as /<path>.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -6,15 +6,10 @@ metadata:
 spec:
   stripPrefix:
     prefixes:
-      - /api/identity
-      - /api/cohort
-      - /api/assessment
-      - /api/workspace
-      - /api/evaluation
+      - /v1/core
 ---
-# core-service trusts the X-User-* headers on every path outside the identity module, and every
-# prefix reaches every path of the same process (for example /api/identity/api/v1/cohorts).
-# Client copies of these headers are removed on all routes; forward auth sets them later.
+# Images up to sha-854abe5 trust the X-User-* headers outside the identity module. Later images read only
+# the JWT and ignore them. Remove this Middleware once overlays/production points to a later image.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:

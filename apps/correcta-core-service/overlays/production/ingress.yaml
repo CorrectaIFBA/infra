@@ -1,19 +1,19 @@
-# Identity: the module reads the JWT itself (login, refresh, /account/me).
-# The routes of cohort, assessment, workspace and evaluation wait for the forward auth
-# (they need the correcta-forward-auth Middleware, see ../../README.md).
+# https://api.correcta.live/v1/<service>/...: one Ingress per service on the same host.
+# core-service reads the JWT itself in every module; there is no forward auth.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: correcta-core-service-identity
+  name: correcta-core-service
   annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-correcta
     traefik.ingress.kubernetes.io/router.middlewares: correcta-correcta-core-drop-identity-headers@kubernetescrd,correcta-correcta-core-strip@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
-    - host: correcta.live
+    - host: api.correcta.live
       http:
         paths:
-          - path: /api/identity
+          - path: /v1/core
             pathType: Prefix
             backend:
               service:
@@ -21,6 +21,5 @@ spec:
                 port:
                   name: http
   tls:
-    - hosts: [correcta.live]
-      # Certificate "correcta" from platform/cert-manager/config.
-      secretName: correcta-tls
+    - hosts: [api.correcta.live]
+      secretName: correcta-api-tls

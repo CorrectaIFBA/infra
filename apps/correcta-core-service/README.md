@@ -8,16 +8,24 @@ Modular monolith with the identity, cohort, assessment, workspace and evaluation
 - `overlays/production/`: namespace, ConfigMap, Ingress and image tag. The core-service
   `release.yml` replaces `newTag` on each push to `main`.
 
-## Routes (`https://correcta.live`)
+## Routes
 
-| Prefix | State |
+Public base URL: `https://api.correcta.live/v1/core`. Traefik removes `/v1/core`, so
+`/v1/core/auth/login` reaches the service as `/auth/login`.
+
+| Module | Public path |
 | --- | --- |
-| `/api/identity` | published. The module reads the JWT itself. |
-| `/api/cohort`, `/api/assessment`, `/api/workspace`, `/api/evaluation` | not published yet. They need forward auth (Middleware `correcta-forward-auth`), which does not exist yet. |
+| identity | `/v1/core/auth`, `/v1/core/account`, `/v1/core/persons`, `/v1/core/institutional-profiles` |
+| cohort | `/v1/core/cohorts`, `/v1/core/cohort-invitations`, `/v1/core/cohort-invitation-codes` |
+| assessment | `/v1/core/assessments`, `/v1/core/assessment-sessions` |
+| workspace | `/v1/core/workspaces` |
+| evaluation | `/v1/core/evaluations`, `/v1/core/previews`, WebSocket `/v1/core/ws/workspaces/{id}/previews` |
 
-Every route uses `correcta-core-drop-identity-headers`: all prefixes reach the same process, so a
-forged `X-User-Id` on `/api/identity/api/v1/cohorts` would otherwise reach the cohort module as an
-authenticated user.
+core-service authenticates every route with the JWT (`Authorization: Bearer`, or the
+`correcta-access-token` cookie on the WebSocket). There is no forward auth.
+
+Another service on the same host: create its own Ingress for `api.correcta.live` with the path
+`/v1/<service>`, its own `stripPrefix` Middleware and its own TLS `secretName`.
 
 ## Dependencies
 
