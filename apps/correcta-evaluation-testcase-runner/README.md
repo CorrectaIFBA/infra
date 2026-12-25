@@ -6,6 +6,7 @@ Compiles the C code of the students and runs the test cases in isolate (reposito
 
 - Each pod runs in its own VM (`runtimeClassName: kata`). It is privileged inside that VM, because isolate
   needs cgroups and mounts.
+- `kubectl exec` into the pod fails with `EBUSY` (the entrypoint splits the container cgroup). Use the logs.
 - The NetworkPolicy lets only evaluation-worker in, and nothing out.
 - There is no Service: the worker dials each pod. To add capacity, raise `replicas` or the slots
   (`RUNNER_MAX_EXECUTIONS`, `RUNNER_SANDBOX_SLOTS` and the annotation `correcta.io/runner-slots`), and

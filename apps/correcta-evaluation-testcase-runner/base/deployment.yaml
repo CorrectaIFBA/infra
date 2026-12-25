@@ -48,10 +48,11 @@ spec:
             timeoutSeconds: 5
             periodSeconds: 20
           lifecycle:
-            # Lets the running executions finish before SIGTERM.
+            # Lets the running executions finish before SIGTERM. Not an exec: under Kata, nothing can
+            # exec into this pod, because the entrypoint turns the container cgroup into a parent.
             preStop:
-              exec:
-                command: ["sleep", "30"]
+              sleep:
+                seconds: 30
           # isolate needs cgroups and tmpfs mounts. Privileged applies inside the guest VM:
           # kata-deploy sets privileged_without_host_devices for this runtime.
           securityContext:
