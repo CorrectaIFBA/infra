@@ -4,6 +4,6 @@ namespace: correcta
 resources:
   - ../../base
 images:
-  # The repository has no release workflow: build, push and change the tag by hand (README.md).
+  # evaluation-testcase-runner/.github/workflows/release.yml replaces the tag.
   - name: docker.correcta.live/correcta/evaluation-testcase-runner
     newTag: sha-116715d

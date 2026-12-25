@@ -15,5 +15,5 @@ Compiles the C code of the students and runs the test cases in isolate (reposito
 
 ## Release
 
-The repository has no release workflow. Build the image, push it through the tunnel described in
-`platform/registry/README.md`, and change `newTag` in `overlays/production`.
+`.github/workflows/release.yml` of the repository builds the image on each push to `main`, pushes it from the
+node and changes `newTag` in `overlays/production`.
