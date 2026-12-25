@@ -9,7 +9,8 @@ Compiles the C code of the students and runs the test cases in isolate (reposito
 - The NetworkPolicy lets only evaluation-worker in, and nothing out.
 - There is no Service: the worker dials each pod. To add capacity, raise `replicas` or the slots
   (`RUNNER_MAX_EXECUTIONS`, `RUNNER_SANDBOX_SLOTS` and the annotation `correcta.io/runner-slots`), and
-  then the concurrency of the worker. Each pod asks for 300m of CPU, Kata overhead included.
+  then the concurrency of the worker. Each pod asks for 150m of CPU, Kata
+  overhead included, but the scheduler takes 250m (see `platform/kata/values.yaml`).
 
 ## Release
 

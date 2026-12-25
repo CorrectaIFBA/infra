@@ -56,7 +56,7 @@ spec:
           # kata-deploy sets privileged_without_host_devices for this runtime.
           securityContext:
             privileged: true
-          # The RuntimeClass adds 250m and 320Mi of overhead. The limit covers two sandbox slots:
+          # The RuntimeClass adds 100m and 320Mi of overhead. The limit covers two sandbox slots:
           # 256Mi of tmpfs each, plus up to 512Mi for a compilation or a test case.
           resources:
             requests: {cpu: 50m, memory: 1Gi}

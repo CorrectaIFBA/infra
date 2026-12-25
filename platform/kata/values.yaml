@@ -7,6 +7,12 @@ shims:
   disableAll: true
   qemu-runtime-rs:
     enabled: true
+    runtimeClass:
+      # Kubernetes 1.37 schedules as if this overhead counted twice: status.allocatedResources of the
+      # pod already includes it. With the chart default (250m) the node had no CPU left to schedule.
+      # Lower only the request; the memory default (320Mi) keeps the VMM away from the OOM killer.
+      overhead:
+        cpu: 100m
 defaultShim:
   amd64: qemu-runtime-rs
 # RuntimeClass "kata", the name the runner Deployment asks for.
