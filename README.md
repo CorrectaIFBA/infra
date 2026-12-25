@@ -13,7 +13,9 @@ core-service (`apps/correcta-core-service`, em
 `https://api.correcta.live/v1/core`). O core-service valida o JWT; não há forward
 auth. O frontend (`apps/correcta-frontend`) fica em `https://correcta.live`.
 O transactional-mail-sender
-(`apps/transactional-mail-sender`) envia os e-mails por SMTP.
+(`apps/transactional-mail-sender`) envia os e-mails por SMTP. A avaliação das submissões usa o
+evaluation-worker, o evaluation-testcase-runner (em Kata) e o evaluation-criteria-llm-gateway
+(`apps/correcta-evaluation-*`).
 
 ## Instalação
 
@@ -50,10 +52,12 @@ apps/production-platform/   chart: PostgreSQL, RabbitMQ, Redis, RustFS
 apps/correcta-core-service/ kustomize: base e overlays/production
 apps/correcta-frontend/     kustomize: base e overlays/production
 apps/transactional-mail-sender/ kustomize: base e overlays/production
+apps/correcta-evaluation-*/ kustomize: worker, testcase-runner e criteria-llm-gateway
 scripts/
   install.sh                instalação agnóstica em um cluster existente
   create-secrets.sh         Secrets fora do Git (chamado pelo install.sh)
   bootstrap-mailer.sh       banco, usuários, templates e segredos do mailer
+  bootstrap-evaluation.sh   usuários do RabbitMQ e segredos do worker e do gateway LLM
   kata-node.sh              checagem do nó e smoke test do Kata
 ```
 

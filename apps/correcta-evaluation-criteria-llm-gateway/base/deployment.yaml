@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: correcta-evaluation-criteria-llm-gateway
+  labels:
+    app.kubernetes.io/name: correcta-evaluation-criteria-llm-gateway
+spec:
+  # One replica on the single node. Several are safe: they share the queue.
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: correcta-evaluation-criteria-llm-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: correcta-evaluation-criteria-llm-gateway
+    spec:
+      terminationGracePeriodSeconds: 45
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: regcred
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: correcta-evaluation-criteria-llm-gateway
+          image: docker.correcta.live/correcta/evaluation-criteria-llm-gateway:bootstrap
+          envFrom:
+            - configMapRef:
+                name: correcta-evaluation-criteria-llm-gateway
+            - secretRef:
+                name: correcta-evaluation-criteria-llm-gateway-secrets
+          ports:
+            - {name: http, containerPort: 8080}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            timeoutSeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            timeoutSeconds: 5
+            periodSeconds: 10
+          # Small CPU request: the node has 1.5 allocatable cores for every pod. The limit allows bursts.
+          resources:
+            requests: {cpu: 25m, memory: 384Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL

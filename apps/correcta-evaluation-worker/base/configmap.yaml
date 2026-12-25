@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: correcta-evaluation-worker
+data:
+  # Runner pods in the worker's own namespace (empty), found by label.
+  ENV_RUNNER_MODE: kubernetes
+  ENV_KUBERNETES_NAMESPACE: ""
+  ENV_RUNNER_POD_NAME_LABEL: correcta-evaluation-testcase-runner
+  # Fallback only: runner pods carry the correcta.io/runner-slots annotation.
+  ENV_RUNNER_DEFAULT_SLOTS: "2"
+  # Dispatches run at once. Keep equal to the total slots of the runner pods.
+  ENV_RABBITMQ_LISTENER_CONCURRENCY: "2"
+  ENV_RABBITMQ_LISTENER_MAX_CONCURRENCY: "2"

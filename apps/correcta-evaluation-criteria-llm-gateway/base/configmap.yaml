@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: correcta-evaluation-criteria-llm-gateway
+data:
+  # Any OpenAI-compatible API. The key is in the Secret (infisical-secret.yaml).
+  ENV_LLM_BASE_URL: https://openrouter.ai/api
+  ENV_LLM_MODEL: particle-ai/particle-1:free
+  ENV_LLM_TEMPERATURE: "0.0"

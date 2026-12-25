@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: correcta
+resources:
+  - ../../base
+images:
+  # evaluation-worker/.github/workflows/release.yml replaces the tag.
+  - name: docker.correcta.live/correcta/evaluation-worker
+    newTag: sha-df49994

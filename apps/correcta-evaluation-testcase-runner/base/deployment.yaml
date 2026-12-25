@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: correcta-evaluation-testcase-runner
+  labels:
+    app.kubernetes.io/name: correcta-evaluation-testcase-runner
+spec:
+  replicas: 1
+  # The node has no CPU to schedule a second VM during a rollout. Meanwhile the worker keeps the
+  # dispatches in its retry queue.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: correcta-evaluation-testcase-runner
+  template:
+    metadata:
+      labels:
+        # The worker finds the runners by this label (ENV_RUNNER_POD_NAME_LABEL).
+        app.kubernetes.io/name: correcta-evaluation-testcase-runner
+      annotations:
+        # Executions the worker sends at once. Keep equal to RUNNER_MAX_EXECUTIONS.
+        correcta.io/runner-slots: "2"
+    spec:
+      # Each pod runs in its own VM, so student code that escapes isolate still meets a guest
+      # kernel, not the node's.
+      runtimeClassName: kata
+      # preStop (30s) + the runner's own 10s shutdown grace + margin.
+      terminationGracePeriodSeconds: 60
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: regcred
+      containers:
+        - name: runner
+          image: docker.correcta.live/correcta/evaluation-testcase-runner:bootstrap
+          env:
+            - {name: RUNNER_MAX_EXECUTIONS, value: "2"}
+            - {name: RUNNER_SANDBOX_SLOTS, value: "2"}
+          ports:
+            # The worker dials the port with this name (ENV_RUNNER_PORT_NAME).
+            - {name: grpc, containerPort: 50051}
+          readinessProbe:
+            tcpSocket: {port: grpc}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: grpc}
+            timeoutSeconds: 5
+            periodSeconds: 20
+          lifecycle:
+            # Lets the running executions finish before SIGTERM.
+            preStop:
+              exec:
+                command: ["sleep", "30"]
+          # isolate needs cgroups and tmpfs mounts. Privileged applies inside the guest VM:
+          # kata-deploy sets privileged_without_host_devices for this runtime.
+          securityContext:
+            privileged: true
+          # The RuntimeClass adds 250m and 320Mi of overhead. The limit covers two sandbox slots:
+          # 256Mi of tmpfs each, plus up to 512Mi for a compilation or a test case.
+          resources:
+            requests: {cpu: 50m, memory: 1Gi}
+            limits: {cpu: "1", memory: 2Gi}

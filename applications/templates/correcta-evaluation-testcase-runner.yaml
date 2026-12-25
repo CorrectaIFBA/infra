@@ -1,0 +1,22 @@
+{{- if .Values.kata.enabled }}
+# The runner executes student code and only runs under Kata.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: correcta-evaluation-testcase-runner
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repo.url }}
+    targetRevision: {{ .Values.repo.revision }}
+    path: apps/correcta-evaluation-testcase-runner/overlays/production
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: correcta
+  {{- include "cluster.syncPolicy" . | nindent 2 }}
+    syncOptions:
+      - SkipDryRunOnMissingResource=true
+{{- end }}

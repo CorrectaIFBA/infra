@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: correcta
+resources:
+  - ../../base
+images:
+  # evaluation-criteria-llm-gateway/.github/workflows/release.yml replaces the tag.
+  - name: docker.correcta.live/correcta/evaluation-criteria-llm-gateway
+    newTag: sha-9ac9d28
