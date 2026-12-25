@@ -8,4 +8,4 @@ resources:
 images:
   # core-service/.github/workflows/release.yml replaces the tag on each push to main.
   - name: docker.correcta.live/correcta/core-service
-    newTag: sha-4dd0717
+    newTag: sha-0137a96
