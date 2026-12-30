@@ -6,4 +6,4 @@ resources:
 images:
   # evaluation-criteria-llm-gateway/.github/workflows/release.yml replaces the tag.
   - name: docker.correcta.live/correcta/evaluation-criteria-llm-gateway
-    newTag: sha-2d52398
+    newTag: sha-3bd0c48
