@@ -6,4 +6,4 @@ resources:
 images:
   # evaluation-worker/.github/workflows/release.yml replaces the tag.
   - name: docker.correcta.live/correcta/evaluation-worker
-    newTag: sha-fe6522f
+    newTag: sha-be58ea4
