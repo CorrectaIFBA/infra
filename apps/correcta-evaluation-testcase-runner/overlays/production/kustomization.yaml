@@ -6,4 +6,4 @@ resources:
 images:
   # evaluation-testcase-runner/.github/workflows/release.yml replaces the tag.
   - name: docker.correcta.live/correcta/evaluation-testcase-runner
-    newTag: sha-bc32b77
+    newTag: sha-26b76d0
