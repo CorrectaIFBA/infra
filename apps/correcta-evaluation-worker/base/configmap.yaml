@@ -9,6 +9,8 @@ data:
   ENV_RUNNER_POD_NAME_LABEL: correcta-evaluation-testcase-runner
   # Fallback only: runner pods carry the correcta.io/runner-slots annotation.
   ENV_RUNNER_DEFAULT_SLOTS: "2"
-  # Dispatches run at once. Keep equal to the total slots of the runner pods.
-  ENV_RABBITMQ_LISTENER_CONCURRENCY: "2"
-  ENV_RABBITMQ_LISTENER_MAX_CONCURRENCY: "2"
+  # Dispatches run at once. Keep equal to the slots of the runner at its maxReplicaCount (2 x 2): with
+  # less, the extra runners get no work. The excess waits in the retry queue, which KEDA counts.
+  # After a change here, change correcta.io/config-revision in deployment.yaml: pods read it on start.
+  ENV_RABBITMQ_LISTENER_CONCURRENCY: "4"
+  ENV_RABBITMQ_LISTENER_MAX_CONCURRENCY: "4"

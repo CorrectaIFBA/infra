@@ -46,6 +46,7 @@ platform/
   traefik/                  values comuns, values por modo e chart config/ (Middleware)
   external-dns/             values do chart (Cloudflare)
   kata/                     values do kata-deploy e política de anotações
+  keda/                     values do KEDA (escala o testcase-runner pelas filas)
   registry/                 chart do Registry privado (docker.<domínio>, só nó e pods)
   infisical/                values do Infisical e chart config/ (Ingress)
 apps/production-platform/   chart: PostgreSQL, RabbitMQ, Redis, RustFS
@@ -57,7 +58,7 @@ scripts/
   install.sh                instalação agnóstica em um cluster existente
   create-secrets.sh         Secrets fora do Git (chamado pelo install.sh)
   bootstrap-mailer.sh       banco, usuários, templates e segredos do mailer
-  bootstrap-evaluation.sh   usuários do RabbitMQ e segredos do worker e do gateway LLM
+  bootstrap-evaluation.sh   usuários do RabbitMQ e segredos do worker, do KEDA e do gateway LLM
   kata-node.sh              checagem do nó e smoke test do Kata
 ```
 
@@ -70,6 +71,7 @@ scripts/
 | Traefik | chart 43.3.1 (Traefik v3.8) |
 | external-dns | chart 1.24.0 (v0.24) |
 | Kata Containers | kata-deploy 4.4.0 |
+| KEDA | chart keda 2.21.2 |
 | PostgreSQL | 19.0-alpine |
 | RabbitMQ | 4.4.2-management-alpine |
 | Redis | 8.8.6-alpine |

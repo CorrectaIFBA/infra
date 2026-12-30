@@ -1,0 +1,20 @@
+# Values for the kedacore/keda chart (version in applications/values.yaml).
+# KEDA only scales the runner. With watchNamespace the chart binds the operator's ClusterRole in
+# this namespace and in its own (keda) only, so it cannot read the Secrets of correcta-platforms.
+watchNamespace: correcta
+
+crds:
+  install: true
+
+# The webhooks only validate ScaledObjects on admission; with one ScaledObject they are not worth a pod.
+webhooks:
+  enabled: false
+
+# The chart asks for 100m of CPU per pod; idle KEDA uses far less, and the runners need the room.
+resources:
+  operator:
+    requests: {cpu: 10m, memory: 100Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+  metricServer:
+    requests: {cpu: 10m, memory: 100Mi}
+    limits: {cpu: 500m, memory: 512Mi}

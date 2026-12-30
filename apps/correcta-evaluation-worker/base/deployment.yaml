@@ -14,6 +14,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: correcta-evaluation-worker
+      annotations:
+        # Change it to restart the pods after a change in configmap.yaml.
+        correcta.io/config-revision: "2"
     spec:
       serviceAccountName: correcta-evaluation-worker
       # Shutdown waits for running dispatches up to ENV_RUNNER_EXECUTE_DEADLINE (5m) + 30s.

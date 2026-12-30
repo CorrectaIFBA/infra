@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Prepares what evaluation-worker and evaluation-criteria-llm-gateway need, before their first deploy.
+# Prepares what evaluation-worker, evaluation-testcase-runner and evaluation-criteria-llm-gateway need,
+# before their first deploy.
 # Run after scripts/bootstrap-infisical.sh, with the cluster as the current kubectl context.
 # Idempotent: the credentials are read back from Infisical and kept.
 #
-#   1. Infisical paths /correcta-evaluation-worker and /correcta-evaluation-criteria-llm-gateway
-#      (project correcta, prod) with their secrets;
-#   2. one RabbitMQ user for each, limited to the evaluation exchanges and queues.
+#   1. Infisical paths /correcta-evaluation-worker, /correcta-evaluation-testcase-runner and
+#      /correcta-evaluation-criteria-llm-gateway (project correcta, prod) with their secrets;
+#   2. one RabbitMQ user for each, limited to the evaluation exchanges and queues. The one of the
+#      runner is for KEDA, which only reads queue lengths; the runner itself has no broker access.
 #
 # Environment:
 #   ENV_LLM_API_KEY   key of the LLM API; required on the first run, replaces the current one when set
@@ -15,6 +17,7 @@ set -euo pipefail
 kubectl_cmd="${KUBECTL:-kubectl}"
 ns=correcta-platforms
 worker=correcta-evaluation-worker
+runner=correcta-evaluation-testcase-runner
 gateway=correcta-evaluation-criteria-llm-gateway
 port=18082
 api="http://127.0.0.1:$port/api"
@@ -60,12 +63,15 @@ put() { # FOLDER KEY, value in $VALUE
     secretPath: $pa, secrets: [{secretKey: $k, secretValue: env.VALUE}]}' | call "$method" /v3/secrets/batch/raw
 }
 
-rabbitmq_user() { # FOLDER USER PATTERN
-  local url password
-  url="$(current "$1" ENV_RABBITMQ_URL)"
+rabbitmq_user() { # FOLDER USER PATTERN [management]: with it, a user of the management API
+  local url password key=ENV_RABBITMQ_URL scheme=amqp broker_port=5672
+  if [[ "${4:-}" == management ]]; then
+    key=ENV_RABBITMQ_MANAGEMENT_URL scheme=http broker_port=15672
+  fi
+  url="$(current "$1" "$key")"
   if [[ -z "$url" ]]; then
-    url="amqp://$2:$(openssl rand -hex 32)@rabbitmq.$ns.svc.cluster.local:5672/correcta"
-    VALUE="$url" put "$1" ENV_RABBITMQ_URL
+    url="$scheme://$2:$(openssl rand -hex 32)@rabbitmq.$ns.svc.cluster.local:$broker_port/correcta"
+    VALUE="$url" put "$1" "$key"
   fi
   password="${url#*://*:}"
   password="${password%%@*}"
@@ -73,7 +79,8 @@ rabbitmq_user() { # FOLDER USER PATTERN
     IFS= read -r password
     if rabbitmqctl -q list_users | cut -f1 | grep -qx "$1"; then action=change_password; else action=add_user; fi
     printf "%s\n" "$password" | rabbitmqctl -q "$action" "$1" >/dev/null
-    rabbitmqctl -q set_permissions -p correcta "$1" "$2" "$2" "$2"' _ "$2" "$3" <<<"$password"
+    rabbitmqctl -q set_permissions -p correcta "$1" "$2" "$2" "$2"
+    if [ -n "$3" ]; then rabbitmqctl -q set_user_tags "$1" "$3"; fi' _ "$2" "$3" "${4:-}" <<<"$password"
   echo "ok       RabbitMQ user $2"
 }
 
@@ -83,6 +90,12 @@ folder "$worker"
 rabbitmq_user "$worker" evaluation_worker \
   '^(correcta\.evaluations(\.dlx|\.cancel)?|evaluation-(orchestrator|runner)\..*|spring\.gen-.*|amq\.default)$'
 echo "ok       Infisical prod/$worker"
+
+# --- Runner: KEDA reads the queue lengths. The tag opens the management API; the empty pattern
+# matches no resource, so the user can see the vhost but not publish, consume or declare. ---
+folder "$runner"
+rabbitmq_user "$runner" evaluation_scaler '^$' management
+echo "ok       Infisical prod/$runner"
 
 # --- LLM gateway ---
 folder "$gateway"

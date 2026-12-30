@@ -5,7 +5,7 @@ metadata:
   labels:
     app.kubernetes.io/name: correcta-evaluation-testcase-runner
 spec:
-  replicas: 1
+  # No replicas here: KEDA sets them (scaledobject.yaml), and Argo CD would undo its changes.
   # The node has no CPU to schedule a second VM during a rollout. Meanwhile the worker keeps the
   # dispatches in its retry queue.
   strategy:
@@ -19,7 +19,8 @@ spec:
         # The worker finds the runners by this label (ENV_RUNNER_POD_NAME_LABEL).
         app.kubernetes.io/name: correcta-evaluation-testcase-runner
       annotations:
-        # Executions the worker sends at once. Keep equal to RUNNER_MAX_EXECUTIONS.
+        # Executions the worker sends at once. Keep equal to RUNNER_MAX_EXECUTIONS and to the
+        # trigger value in scaledobject.yaml.
         correcta.io/runner-slots: "2"
     spec:
       # Each pod runs in its own VM, so student code that escapes isolate still meets a guest

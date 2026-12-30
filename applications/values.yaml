@@ -46,5 +46,6 @@ versions:
   traefik: 43.3.1         # Traefik v3.8
   externalDns: 1.24.0     # external-dns v0.24
   kata: 4.4.0
+  keda: 2.21.2
   infisical: 1.12.19          # infisical-standalone, Infisical v0.167.29
   infisicalOperator: 0.11.22  # secrets-operator

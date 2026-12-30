@@ -1,0 +1,48 @@
+# KEDA (platform/keda) owns the replica count of the runner.
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: correcta-evaluation-testcase-runner
+spec:
+  secretTargetRef:
+    - parameter: host
+      name: correcta-evaluation-testcase-runner-scaler-secrets
+      key: ENV_RABBITMQ_MANAGEMENT_URL
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: correcta-evaluation-testcase-runner
+spec:
+  scaleTargetRef:
+    name: correcta-evaluation-testcase-runner
+  # A Kata VM takes a while to boot, so one runner is always up.
+  minReplicaCount: 1
+  # Raise it together with the concurrency of the worker (maxReplicaCount x slots).
+  maxReplicaCount: 2
+  pollingInterval: 10
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        # Removing a pod cuts the executions longer than its 30s preStop (the worker runs them again).
+        # Wait for 5 minutes of low demand, then remove one pod at a time.
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          policies:
+            - {type: Pods, value: 1, periodSeconds: 60}
+  triggers:
+    - type: rabbitmq
+      authenticationRef:
+        name: correcta-evaluation-testcase-runner
+      metadata:
+        # The management API also counts the unacked messages, which are the dispatches being run.
+        # With amqp only the ready ones count, and the pool would shrink under running work.
+        protocol: http
+        # Sum of the dispatch queue and its retry queue, where the dispatches that found every runner
+        # busy wait. Two triggers would not do: the HPA takes the largest one, not the sum.
+        useRegex: "true"
+        queueName: ^evaluation-runner\.evaluation-dispatch-runner(\.retry)?$
+        operation: sum
+        mode: QueueLength
+        # Dispatches per runner. Keep equal to correcta.io/runner-slots (deployment.yaml).
+        value: "2"

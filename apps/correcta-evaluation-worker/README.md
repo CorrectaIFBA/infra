@@ -5,6 +5,7 @@ publishes the events back (repository `CorrectaIFBA/evaluation-worker`). Argo CD
 `correcta-evaluation-worker`, namespace `correcta`. No Service or Ingress.
 
 - It finds the pods of `apps/correcta-evaluation-testcase-runner` through the Kubernetes API (`base/rbac.yaml`).
-- `ENV_RABBITMQ_LISTENER_CONCURRENCY` should equal the total slots of the runners.
+- `ENV_RABBITMQ_LISTENER_CONCURRENCY` should equal the total slots of the runners at the
+  `maxReplicaCount` of their ScaledObject.
 - Before the first deploy, run `scripts/bootstrap-evaluation.sh`: it creates the Infisical path
   `/correcta-evaluation-worker` and the RabbitMQ user `evaluation_worker`.
