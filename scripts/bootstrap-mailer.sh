@@ -97,6 +97,7 @@ k -n "$ns" exec -i postgresql-0 -- sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGR
 SELECT 'CREATE ROLE $user LOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$user') \gexec
 ALTER ROLE $user PASSWORD '$POSTGRES_PASSWORD';
 SELECT 'CREATE DATABASE $user OWNER $user' WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = '$user') \gexec
+REVOKE CONNECT, TEMPORARY ON DATABASE $user FROM PUBLIC;
 SQL
 echo "ok       database $user"
 

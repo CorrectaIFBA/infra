@@ -19,8 +19,15 @@ The dashboard is not published:
 
 `config/` is a small chart with two Middlewares:
 
-- `admin-allowlist` (source CIDRs from `adminCidrs`), used by admin-only routes such
-  as the RustFS console.
+- `admin-allowlist` (source CIDRs from `adminCidrs`), used by the admin-only routes:
+  Argo CD, Infisical and the RustFS console. From another address they answer 403. When your
+  address changes, update `adminCidrs` in the root Application:
+
+      kubectl -n correcta-platforms patch application root --type merge \
+        -p '{"spec":{"source":{"helm":{"valuesObject":{"adminCidrs":["<IP>/32"]}}}}}'
+
+  Without a valid address, use a port-forward: `kubectl -n correcta-platforms port-forward
+  svc/argocd-server 8443:443` or `svc/infisical 8080:8080`.
 - `cloudflare`, the plugin `github.com/agence-gaya/traefik-plugin-cloudflare`, on the
   `websecure` entry point for every route. The DNS records are proxied by Cloudflare
   (external-dns `--cloudflare-proxied`). The plugin accepts only Cloudflare addresses

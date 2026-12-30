@@ -10,7 +10,7 @@ repo:
 domain: correcta.live
 # Let's Encrypt account e-mail. Empty means admin@<domain>.
 acmeEmail: ""
-# Source addresses allowed on admin routes (RustFS console).
+# Source addresses allowed on admin routes (Argo CD, Infisical, RustFS console).
 adminCidrs:
   - 127.0.0.1/32
 # StorageClass for the databases and RustFS. Empty means the cluster default.

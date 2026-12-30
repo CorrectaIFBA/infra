@@ -1,6 +1,6 @@
 # Infisical
 
-Self-hosted Infisical at `https://infisical.<domain>` (public, behind the Cloudflare proxy) and
+Self-hosted Infisical at `https://infisical.<domain>` (behind the Cloudflare proxy, only to `adminCidrs`) and
 the Infisical secrets operator, both in `correcta-platforms`.
 
 | Application | Source |

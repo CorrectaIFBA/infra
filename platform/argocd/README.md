@@ -1,7 +1,7 @@
 # Argo CD
 
 Argo CD runs in `correcta-platforms` from the official `argo-cd` Helm chart and
-is served at `https://argocd.<domain>/`. `scripts/install.sh` installs it once
+is served at `https://argocd.<domain>/`, only to `adminCidrs`. `scripts/install.sh` installs it once
 with Helm; after that the Application `argocd` (applications/templates/argocd.yaml)
 manages it with the same chart and `values.yaml`.
 

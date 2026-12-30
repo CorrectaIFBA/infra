@@ -37,6 +37,8 @@ server:
     ingressClassName: traefik
     annotations:
       cert-manager.io/cluster-issuer: letsencrypt-correcta
+      # Only from adminCidrs (platform/traefik/config).
+      traefik.ingress.kubernetes.io/router.middlewares: correcta-platforms-admin-allowlist@kubernetescrd
     # Certificate in Secret argocd-server-tls, issued by cert-manager.
     tls: true
 

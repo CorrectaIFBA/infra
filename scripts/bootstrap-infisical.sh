@@ -7,6 +7,7 @@
 #   2. instance administrator (/api/v1/admin/bootstrap), stored in Secret/infisical-admin;
 #   3. sign-up turned off;
 #   4. project "correcta" and, in environment prod, the path of each application with its secrets;
+#      core-service gets its own database role and RabbitMQ user (scripts/sql/core-service-role.sql);
 #   5. machine identity "correcta-secrets-operator" (Universal Auth, viewer on the project), whose
 #      credentials go to Secret/infisical-universal-auth in correcta. The InfisicalSecrets use it.
 #
@@ -19,6 +20,7 @@ set -euo pipefail
 
 kubectl_cmd="${KUBECTL:-kubectl}"
 ns=correcta-platforms
+infra_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 app_ns=correcta
 port=18080
 api="http://127.0.0.1:$port/api"
@@ -116,16 +118,55 @@ put() {
   echo "ok       prod$path: ${#create[@]} created, ${#update[@]} updated"
 }
 
+# Role of core-service: owner of its module schemas only, in the platform database. Flyway creates and migrates
+# them, hence CREATE on the database. Objects made earlier by the administrator change owner. The databases of
+# Infisical and of the mail sender stop accepting any role other than their owner.
+core_service_database() { # PASSWORD
+  k -n "$ns" exec -i postgresql-0 -- sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v pw="$1"' _ "$1" \
+    < "$infra_dir/scripts/sql/core-service-role.sql"
+  echo "ok       database role $pg_user"
+}
+
+# RabbitMQ user of core-service: its own exchanges and queues, and publishing to the mail sender.
+core_service_rabbitmq() { # VHOST PASSWORD
+  local own='^(correcta\.(evaluations|assessment-questions|assessment-sessions)(\.dlx|\.cancel)?|(evaluation|evaluation-(orchestrator|runner|llm-gateway)|workspace|workspace-service|assessment-service)\..*)$'
+  local write="${own%)\$}|send-transactional-mail-exchange)\$"
+  k -n "$ns" exec -i rabbitmq-0 -- sh -ec '
+    IFS= read -r password
+    if rabbitmqctl -q list_users | cut -f1 | grep -qx "$1"; then action=change_password; else action=add_user; fi
+    printf "%s\n" "$password" | rabbitmqctl -q "$action" "$1" >/dev/null
+    rabbitmqctl -q set_permissions -p "$2" "$1" "$3" "$4" "$3"' _ "$mq_user" "$1" "$own" "$write" <<<"$2"
+  echo "ok       RabbitMQ user $mq_user"
+}
+
 # core-service (apps/correcta-core-service/base/infisical-secret.yaml)
-pg_user="$(secret_value "$ns" postgresql-credentials POSTGRES_USER)"
-pg_password="$(secret_value "$ns" postgresql-credentials POSTGRES_PASSWORD)"
-mq_user="$(secret_value "$ns" rabbitmq-credentials RABBITMQ_DEFAULT_USER)"
-mq_password="$(secret_value "$ns" rabbitmq-credentials RABBITMQ_DEFAULT_PASS)"
+# Its own database role and RabbitMQ user, never the administrators of the platform.
+# current KEY: the value in Infisical, or nothing.
+current() {
+  call GET "/v3/secrets/raw/$1?workspaceId=$project_id&environment=prod&secretPath=/correcta-core-service" 2>/dev/null \
+    | jq -r '.secret.secretValue // empty' || true
+}
+pg_user=correcta_core_service
+mq_user=correcta_core_service
+# The passwords are generated once and kept, but only if they already belong to these users.
+pg_password=""
+[[ "$(current ENV_DATASOURCE_POSTGRES_USERNAME)" != "$pg_user" ]] || pg_password="$(current ENV_DATASOURCE_POSTGRES_PASSWORD)"
+pg_password="${pg_password:-$(openssl rand -hex 32)}"
+mq_password="$(current ENV_RABBITMQ_URL)"
+if [[ "$mq_password" == "amqp://$mq_user:"* ]]; then
+  mq_password="${mq_password#*://*:}"
+  mq_password="${mq_password%%@*}"
+else
+  mq_password="$(openssl rand -hex 32)"
+fi
 mq_vhost="$(secret_value "$ns" rabbitmq-credentials RABBITMQ_DEFAULT_VHOST)"
 redis_password="$(secret_value "$ns" redis-credentials REDIS_PASSWORD)"
 # The JWT secret is generated once and kept: a new one would end every session.
-jwt_secret="$(call GET "/v3/secrets/raw/ENV_IDENTITIES_JWT_SECRET?workspaceId=$project_id&environment=prod&secretPath=/correcta-core-service" 2>/dev/null | jq -r '.secret.secretValue // empty' || true)"
+jwt_secret="$(current ENV_IDENTITIES_JWT_SECRET)"
 jwt_secret="${jwt_secret:-$(openssl rand -hex 32)}"
+
+core_service_database "$pg_password"
+core_service_rabbitmq "$mq_vhost" "$mq_password"
 
 folder correcta-core-service
 put /correcta-core-service \
@@ -163,3 +204,5 @@ else
     --from-literal=clientId="$client_id" --from-literal=clientSecret="$client_secret" >/dev/null
   echo "created  Secret infisical-universal-auth ($app_ns)"
 fi
+
+echo "note     restart core-service if its credentials changed: $kubectl_cmd -n $app_ns rollout restart deploy/correcta-core-service"
